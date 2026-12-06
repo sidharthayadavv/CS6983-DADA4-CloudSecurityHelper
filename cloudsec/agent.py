@@ -80,8 +80,13 @@ def action_calls(message):
 
 def route_tools(state: CaseState) -> str:
     """After the assistant: write the report, ask a person, or run the tools."""
-    # TODO 1.1: notebook 1
-    raise NotImplementedError("TODO 1.1 (notebook 1)")
+    # your code here
+    last_msg=state["messages"][-1]
+    if not last_msg.tool_calls:
+        return "write_report"
+    if action_calls(last_msg):
+        return "human_review"
+    return "tools"
 
 
 def proposed(call):
@@ -96,8 +101,26 @@ def not_run(message, reason):
 
 def human_review(state: CaseState) -> Command[Literal["tools", "assistant"]]:
     """Stop and ask a person about the actions the agent wants to take."""
-    # TODO 1.1: notebook 1
-    raise NotImplementedError("TODO 1.1 (notebook 1)")
+    # your code here
+    last_msg=state["messages"][-1]
+    actions=[]
+    for call in action_calls(last_msg):
+        actions.append(proposed(call))
+    decision=interrupt({"kind":"action", "actions":actions})
+    review={"actions":actions, "approved":decision["approved"], "reason":decision.get("reason","")}
+    if decision["approved"]:
+        return Command(
+            goto="tools",
+            update={"reviews":[review]}
+        )
+    else:
+        return Command(
+            goto="assistant",
+            update={
+                "reviews":[review],
+                "messages":not_run(last_msg, f"The reviewer said no: {review["reason"]}")
+                }
+        )
 
 
 def write_report(state: CaseState) -> dict:

@@ -22,12 +22,20 @@ def start_case(agent, case_id):
 
 def waiting(agent, case_id):
     """The request that is waiting for the reviewer, or None."""
-    # TODO 1.2: notebook 1
-    raise NotImplementedError("TODO 1.2 (notebook 1)")
+    # your code here
+    out=agent.get_state(settings(case_id))
+    return out.interrupts[0] if out.interrupts else None
 
 
 def answer_case(agent, case_id, interrupt_id, decision):
     """Give the agent the reviewer's decision, but only if the request they saw is still waiting. Returns
     True if the agent was resumed, and False if it was not."""
-    # TODO 1.2: notebook 1
-    raise NotImplementedError("TODO 1.2 (notebook 1)")
+    # your code here
+    out=waiting(agent, case_id=case_id)
+    if out is None or out.id!=interrupt_id:
+        return False
+    agent.invoke(
+        Command(resume=decision),
+        settings(case_id)
+    )
+    return True
