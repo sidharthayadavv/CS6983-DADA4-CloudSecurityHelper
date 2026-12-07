@@ -9,18 +9,23 @@ from psycopg_pool import ConnectionPool
 
 from cloudsec import config
 
-
 def save_case(store, record):
     """Save a confirmed case."""
-    # TODO 2.1: notebook 2
-    raise NotImplementedError("TODO 2.1 (notebook 2)")
+    # your code here
+    store.put(config.PAST_CASES,str(uuid.uuid4()),record)
 
 
 @tool
 def find_past_cases(runtime: ToolRuntime) -> str:
     """Read the past cases that a person has confirmed."""
-    # TODO 2.1: notebook 2
-    raise NotImplementedError("TODO 2.1 (notebook 2)")
+    # your code here
+    out=runtime.store.search(config.PAST_CASES,limit=30)
+    if not out:
+        return "No past cases."
+    cases=[
+        "\n".join(f"{name}: {value}" for name,value in case.value.items()) for case in out
+    ]
+    return "\n\n".join(cases)
 
 
 def load_past_cases(store):
@@ -34,5 +39,19 @@ def load_past_cases(store):
 
 def open_database(url):
     """Connect to Supabase. Returns the pool, and a checkpointer and a store that share it."""
-    # TODO 2.3: notebook 2
-    raise NotImplementedError("TODO 2.3 (notebook 2)")
+    # your code here
+    pool = ConnectionPool(
+        conninfo=url,
+        kwargs={"autocommit": True, "prepare_threshold": 0},
+        open=True,
+    )
+    try:
+        pool.wait(timeout=10)
+        checkpointer = PostgresSaver(pool)
+        store = PostgresStore(pool)
+        checkpointer.setup()
+        store.setup()
+    except Exception:
+        pool.close()
+        raise
+    return pool, checkpointer, store

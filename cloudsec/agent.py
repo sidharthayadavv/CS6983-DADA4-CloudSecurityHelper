@@ -137,8 +137,25 @@ def write_report(state: CaseState) -> dict:
 def confirm_report(state: CaseState, config: RunnableConfig, store: BaseStore) -> Command[Literal["assistant", "__end__"]]:
     """Stop and ask a person whether the report and the reply are right. If they are, send the reply
     and save the case, with the person's corrections. If not, the agent looks again."""
-    # TODO 2.2: notebook 2
-    raise NotImplementedError("TODO 2.2 (notebook 2)")
+    # your code here
+    decision=interrupt({"kind":"report", "report":state["report"]})
+    review={"actions":[], "approved":decision["approved"], "reason":decision.get("reason",""),"report":True}
+    if review["approved"]:
+        corrections = [r["reason"] for r in state.get("reviews", []) if not r["approved"]]
+        case_id = config["configurable"]["case_id"]
+        cloud.send_reply(case_id, state["report"]["reply"])
+        save_case(store, {**state["report"], "corrections": " ".join(corrections) or "none"})
+        return Command(goto=END, update={"reviews": [review]})
+    return Command(
+        goto="assistant",
+        update={
+            "reviews": [review],
+            "messages": [HumanMessage(content=(
+                f"The reviewer did not accept your report: {review['reason']} "
+                "Look at the case again, and write a new report."
+            ))],
+        },
+    ) 
 
 
 def build_agent(checkpointer, store, use_memory=True):
